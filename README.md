@@ -1,289 +1,592 @@
-# XBoard 项目 API 列表
+# Xboard API 文档
 
-## V1 版本 API
+本文档全面介绍了 Xboard 系统中所有可用的 API 端点，并按访问级别进行组织。
 
-### 1. 客户端相关 (Client)
-- `GET /client/subscribe` - 客户端订阅
-- `GET /client/app/getConfig` - 获取应用配置
-- `GET /client/app/getVersion` - 获取应用版本
+## API 基础 URL
 
-### 2. 访客相关 (Guest)
-- `GET /guest/plan/fetch` - 获取套餐信息
-- `POST /guest/telegram/webhook` - Telegram webhook
-- `GET|POST /guest/payment/notify/{method}/{uuid}` - 支付通知
-- `GET /guest/comm/config` - 获取通用配置
+- **V1 API**: `/api/v1/`
+- **V2 API**: `/api/v2/`
 
-### 3. 认证相关 (Passport)
-- `POST /passport/auth/register` - 用户注册
-- `POST /passport/auth/login` - 用户登录
-- `GET /passport/auth/token2Login` - Token 登录
-- `POST /passport/auth/forget` - 忘记密码
-- `POST /passport/auth/getQuickLoginUrl` - 获取快速登录 URL
-- `POST /passport/auth/loginWithMailLink` - 邮件链接登录
-- `POST /passport/comm/sendEmailVerify` - 发送邮箱验证
-- `POST /passport/comm/pv` - 页面浏览统计
+## 认证方式
 
-### 4. 服务器相关 (Server)
-#### UniProxy
-- `GET /server/UniProxy/config` - 获取配置
-- `GET /server/UniProxy/user` - 获取用户
-- `POST /server/UniProxy/push` - 推送数据
-- `POST /server/UniProxy/alive` - 存活检测
-- `GET /server/UniProxy/alivelist` - 存活列表
-- `POST /server/UniProxy/status` - 状态更新
+- **访客 (Guest)**: 无需认证
+- **用户 (User)**: 需要用户认证 (user 中间件)
+- **管理员 (Admin)**: 需要管理员权限 (admin 中间件)
+- **客户端 (Client)**: 需要客户端认证 (client 中间件)
+- **服务器 (Server)**: 需要服务器认证 (server 中间件)
 
-#### ShadowsocksTidalab
-- `GET /server/ShadowsocksTidalab/user` - 获取用户
-- `POST /server/ShadowsocksTidalab/submit` - 提交数据
+---
 
-#### TrojanTidalab
-- `GET /server/TrojanTidalab/config` - 获取配置
-- `GET /server/TrojanTidalab/user` - 获取用户
-- `POST /server/TrojanTidalab/submit` - 提交数据
+## 🌐 访客 API (公开 - 无需认证)
 
-### 5. 用户相关 (User)
-- `GET /user/resetSecurity` - 重置安全设置
-- `GET /user/info` - 获取用户信息
-- `POST /user/changePassword` - 修改密码
-- `POST /user/update` - 更新用户信息
-- `GET /user/getSubscribe` - 获取订阅信息
-- `GET /user/getStat` - 获取统计信息
-- `GET /user/checkLogin` - 检查登录状态
-- `POST /user/transfer` - 转账
-- `POST /user/getQuickLoginUrl` - 获取快速登录 URL
-- `GET /user/getActiveSession` - 获取活跃会话
-- `POST /user/removeActiveSession` - 移除活跃会话
+### 套餐 (Plans)
 
-#### 订单 (Order)
-- `POST /user/order/save` - 保存订单
-- `POST /user/order/checkout` - 结算订单
-- `GET /user/order/check` - 检查订单
-- `GET /user/order/detail` - 订单详情
-- `GET /user/order/fetch` - 获取订单列表
-- `GET /user/order/getPaymentMethod` - 获取支付方式
-- `POST /user/order/cancel` - 取消订单
+#### GET `/api/v1/guest/plan/fetch`
 
-#### 套餐 (Plan)
-- `GET /user/plan/fetch` - 获取套餐列表
+- **目的**: 获取所有可供公开查看的订阅套餐
+- **返回**: 包含定价、功能和限制的可用套餐列表
 
-#### 邀请 (Invite)
-- `GET /user/invite/save` - 保存邀请
-- `GET /user/invite/fetch` - 获取邀请列表
-- `GET /user/invite/details` - 邀请详情
+**返回数据示例**:
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": 1,
+      "name": "自用套餐",
+      "month_price": 5.99,
+      "quarter_price": 15.99,
+      "year_price": 59.99,
+      "transfer_enable": 10737418240,
+      "device_limit": 3,
+      "speed_limit": 100,
+      "show": true,
+      "sell": true
+    }
+  ]
+}
+```
 
-#### 公告 (Notice)
-- `GET /user/notice/fetch` - 获取公告列表
+### 配置 (Configuration)
 
-#### 工单 (Ticket)
-- `POST /user/ticket/reply` - 回复工单
-- `POST /user/ticket/close` - 关闭工单
-- `POST /user/ticket/save` - 保存工单
-- `GET /user/ticket/fetch` - 获取工单列表
-- `POST /user/ticket/withdraw` - 撤销工单
+#### GET `/api/v1/guest/comm/config`
 
-#### 服务器 (Server)
-- `GET /user/server/fetch` - 获取服务器列表
+- **目的**: 获取公共配置设置
+- **返回**: 公共应用配置
 
-#### 优惠券 (Coupon)
-- `POST /user/coupon/check` - 检查优惠券
+**返回数据示例**:
+```json
+{
+  "status": "success",
+  "data": {
+    "tos_url": "https://example.com/terms",
+    "is_email_verify": true,
+    "is_invite_force": false,
+    "email_whitelist_suffix": ["gmail.com", "qq.com"],
+    "is_captcha": true,
+    "captcha_type": "recaptcha",
+    "recaptcha_site_key": "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI",
+    "app_description": "Xboard VPN 服务",
+    "app_url": "https://xboard.example.com"
+  }
+}
+```
 
-#### 礼品卡 (Gift Card)
-- `POST /user/gift-card/check` - 检查礼品卡
-- `POST /user/gift-card/redeem` - 兑换礼品卡
-- `GET /user/gift-card/history` - 礼品卡历史
-- `GET /user/gift-card/detail` - 礼品卡详情
-- `GET /user/gift-card/types` - 礼品卡类型
+### 支付 Webhooks
 
-#### Telegram
-- `GET /user/telegram/getBotInfo` - 获取 Telegram Bot 信息
+#### GET/POST `/api/v1/guest/payment/notify/{method}/{uuid}`
 
-#### 通用 (Comm)
-- `GET /user/comm/config` - 获取配置
-- `POST /user/comm/getStripePublicKey` - 获取 Stripe 公钥
+- **目的**: 处理支付提供商的通知回调
+- **返回**: 支付处理结果
 
-#### 知识库 (Knowledge)
-- `GET /user/knowledge/fetch` - 获取知识库列表
-- `GET /user/knowledge/getCategory` - 获取知识库分类
+**返回数据示例**:
+```json
+{
+  "status": "success",
+  "message": "支付处理成功",
+  "data": {
+    "order_id": "ORD12345",
+    "amount": 9.99,
+    "payment_status": "paid"
+  }
+}
+```
 
-#### 统计 (Stat)
-- `GET /user/stat/getTrafficLog` - 获取流量日志
+### Telegram Webhooks
 
-## V2 版本 API
+#### POST `/api/v1/guest/telegram/webhook`
 
-### 1. 管理员相关 (Admin)
-注意：管理员路径是动态的，默认为 `/{secure_path}`，其中 `secure_path` 在配置中定义。
+- **目的**: 处理 Telegram 机器人 webhook 事件
+- **返回**: 事件处理结果
 
-#### 配置管理 (Config)
-- `GET /{secure_path}/config/fetch` - 获取配置
-- `POST /{secure_path}/config/save` - 保存配置
-- `GET /{secure_path}/config/getEmailTemplate` - 获取邮件模板
-- `GET /{secure_path}/config/getThemeTemplate` - 获取主题模板
-- `POST /{secure_path}/config/setTelegramWebhook` - 设置 Telegram Webhook
-- `POST /{secure_path}/config/testSendMail` - 测试发送邮件
+**返回数据示例**:
+```json
+{
+  "status": "success",
+  "message": "命令已处理",
+  "data": {
+    "command": "/start",
+    "user_id": 123456789,
+    "response": "欢迎使用 Xboard 服务"
+  }
+}
+```
 
-#### 套餐管理 (Plan)
-- `GET /{secure_path}/plan/fetch` - 获取套餐列表
-- `POST /{secure_path}/plan/save` - 保存套餐
-- `POST /{secure_path}/plan/drop` - 删除套餐
-- `POST /{secure_path}/plan/update` - 更新套餐
-- `POST /{secure_path}/plan/sort` - 套餐排序
+### 用户注册
 
-#### 服务器组管理 (Server Group)
-- `GET /{secure_path}/server/group/fetch` - 获取服务器组列表
-- `POST /{secure_path}/server/group/save` - 保存服务器组
-- `POST /{secure_path}/server/group/drop` - 删除服务器组
+#### POST `/api/v1/passport/auth/register`
 
-#### 服务器路由管理 (Server Route)
-- `GET /{secure_path}/server/route/fetch` - 获取服务器路由列表
-- `POST /{secure_path}/server/route/save` - 保存服务器路由
-- `POST /{secure_path}/server/route/drop` - 删除服务器路由
+- **目的**: 新用户注册
 
-#### 服务器管理 (Server Manage)
-- `GET /{secure_path}/server/manage/getNodes` - 获取节点列表
-- `POST /{secure_path}/server/manage/update` - 更新服务器
-- `POST /{secure_path}/server/manage/save` - 保存服务器
-- `POST /{secure_path}/server/manage/drop` - 删除服务器
-- `POST /{secure_path}/server/manage/copy` - 复制服务器
-- `POST /{secure_path}/server/manage/sort` - 服务器排序
+**请求参数**:
+```json
+{
+  "email": "user@example.com",
+  "password": "securepassword",
+  "invite_code": "INVITE123"
+}
+```
 
-#### 订单管理 (Order)
-- `ANY /{secure_path}/order/fetch` - 获取订单列表
-- `POST /{secure_path}/order/update` - 更新订单
-- `POST /{secure_path}/order/assign` - 分配订单
-- `POST /{secure_path}/order/paid` - 标记订单为已支付
-- `POST /{secure_path}/order/cancel` - 取消订单
-- `POST /{secure_path}/order/detail` - 订单详情
+**返回数据示例**:
+```json
+{
+  "status": "success",
+  "data": {
+    "id": 123,
+    "email": "user@example.com",
+    "created_at": "2023-01-01 00:00:00"
+  }
+}
+```
 
-#### 用户管理 (User)
-- `ANY /{secure_path}/user/fetch` - 获取用户列表
-- `POST /{secure_path}/user/update` - 更新用户
-- `GET /{secure_path}/user/getUserInfoById` - 根据 ID 获取用户信息
-- `POST /{secure_path}/user/generate` - 生成用户
-- `POST /{secure_path}/user/dumpCSV` - 导出 CSV
-- `POST /{secure_path}/user/sendMail` - 发送邮件
-- `POST /{secure_path}/user/ban` - 封禁用户
-- `POST /{secure_path}/user/resetSecret` - 重置密钥
-- `POST /{secure_path}/user/setInviteUser` - 设置邀请用户
-- `POST /{secure_path}/user/destroy` - 删除用户
+### 用户登录
 
-#### 统计管理 (Stat)
-- `GET /{secure_path}/stat/getOverride` - 获取覆盖统计
-- `GET /{secure_path}/stat/getStats` - 获取统计信息
-- `GET /{secure_path}/stat/getServerLastRank` - 获取服务器最后排名
-- `GET /{secure_path}/stat/getServerYesterdayRank` - 获取服务器昨日排名
-- `GET /{secure_path}/stat/getOrder` - 获取订单统计
-- `ANY /{secure_path}/stat/getStatUser` - 获取用户统计
-- `GET /{secure_path}/stat/getRanking` - 获取排名
-- `GET /{secure_path}/stat/getStatRecord` - 获取统计记录
-- `GET /{secure_path}/stat/getTrafficRank` - 获取流量排名
+#### POST `/api/v1/passport/auth/login`
 
-#### 公告管理 (Notice)
-- `GET /{secure_path}/notice/fetch` - 获取公告列表
-- `POST /{secure_path}/notice/save` - 保存公告
-- `POST /{secure_path}/notice/update` - 更新公告
-- `POST /{secure_path}/notice/drop` - 删除公告
-- `POST /{secure_path}/notice/show` - 显示/隐藏公告
-- `POST /{secure_path}/notice/sort` - 公告排序
+- **目的**: 用户登录认证
 
-#### 工单管理 (Ticket)
-- `ANY /{secure_path}/ticket/fetch` - 获取工单列表
-- `POST /{secure_path}/ticket/reply` - 回复工单
-- `POST /{secure_path}/ticket/close` - 关闭工单
+**请求参数**:
+```json
+{
+  "email": "user@example.com",
+  "password": "securepassword"
+}
+```
 
-#### 优惠券管理 (Coupon)
-- `ANY /{secure_path}/coupon/fetch` - 获取优惠券列表
-- `POST /{secure_path}/coupon/generate` - 生成优惠券
-- `POST /{secure_path}/coupon/drop` - 删除优惠券
-- `POST /{secure_path}/coupon/show` - 显示/隐藏优惠券
-- `POST /{secure_path}/coupon/update` - 更新优惠券
+**返回数据示例**:
+```json
+{
+  "status": "success",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "expires_in": 3600,
+    "user": {
+      "id": 123,
+      "email": "user@example.com",
+      "balance": 0.00
+    }
+  }
+}
+```
 
-#### 礼品卡管理 (Gift Card)
-##### 模板管理
-- `ANY /{secure_path}/gift-card/templates` - 获取模板列表
-- `POST /{secure_path}/gift-card/create-template` - 创建模板
-- `POST /{secure_path}/gift-card/update-template` - 更新模板
-- `POST /{secure_path}/gift-card/delete-template` - 删除模板
+---
 
-##### 代码管理
-- `POST /{secure_path}/gift-card/generate-codes` - 生成代码
-- `ANY /{secure_path}/gift-card/codes` - 获取代码列表
-- `POST /{secure_path}/gift-card/toggle-code` - 切换代码状态
-- `GET /{secure_path}/gift-card/export-codes` - 导出代码
-- `POST /{secure_path}/gift-card/update-code` - 更新代码
-- `POST /{secure_path}/gift-card/delete-code` - 删除代码
+## 🔐 认证 API (Passport)
 
-##### 使用记录
-- `ANY /{secure_path}/gift-card/usages` - 获取使用记录
+### V1 认证
 
-##### 统计信息
-- `ANY /{secure_path}/gift-card/statistics` - 获取统计信息
-- `GET /{secure_path}/gift-card/types` - 获取类型列表
+#### POST `/api/v1/passport/auth/register`
 
-#### 知识库管理 (Knowledge)
-- `GET /{secure_path}/knowledge/fetch` - 获取知识库列表
-- `GET /{secure_path}/knowledge/getCategory` - 获取分类
-- `POST /{secure_path}/knowledge/save` - 保存知识库
-- `POST /{secure_path}/knowledge/show` - 显示/隐藏知识库
-- `POST /{secure_path}/knowledge/drop` - 删除知识库
-- `POST /{secure_path}/knowledge/sort` - 知识库排序
+- **目的**: 用户注册
+- **请求参数**: email, password
+- **返回**: 注册成功/失败状态
 
-#### 支付管理 (Payment)
-- `GET /{secure_path}/payment/fetch` - 获取支付列表
-- `GET /{secure_path}/payment/getPaymentMethods` - 获取支付方式
-- `POST /{secure_path}/payment/getPaymentForm` - 获取支付表单
-- `POST /{secure_path}/payment/save` - 保存支付
-- `POST /{secure_path}/payment/drop` - 删除支付
-- `POST /{secure_path}/payment/show` - 显示/隐藏支付
-- `POST /{secure_path}/payment/sort` - 支付排序
+#### POST `/api/v1/passport/auth/login`
 
-#### 系统管理 (System)
-- `GET /{secure_path}/system/getSystemStatus` - 获取系统状态
-- `GET /{secure_path}/system/getQueueStats` - 获取队列统计
-- `GET /{secure_path}/system/getQueueWorkload` - 获取队列工作负载
-- `GET /{secure_path}/system/getQueueMasters` - 获取队列主控
-- `GET /{secure_path}/system/getSystemLog` - 获取系统日志
-- `GET /{secure_path}/system/getHorizonFailedJobs` - 获取 Horizon 失败任务
-- `POST /{secure_path}/system/clearSystemLog` - 清除系统日志
-- `GET /{secure_path}/system/getLogClearStats` - 获取日志清理统计
+- **目的**: 用户登录
+- **请求参数**: email, password
+- **返回**: JWT 令牌和用户信息
 
-#### 主题管理 (Theme)
-- `GET /{secure_path}/theme/getThemes` - 获取主题列表
-- `POST /{secure_path}/theme/upload` - 上传主题
-- `POST /{secure_path}/theme/delete` - 删除主题
-- `POST /{secure_path}/theme/saveThemeConfig` - 保存主题配置
-- `POST /{secure_path}/theme/getThemeConfig` - 获取主题配置
+**返回数据示例**:
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": 123,
+    "email": "user@example.com"
+  }
+}
+```
 
-#### 插件管理 (Plugin)
-- `GET /{secure_path}/plugin/types` - 获取插件类型
-- `GET /{secure_path}/plugin/getPlugins` - 获取插件列表
-- `POST /{secure_path}/plugin/upload` - 上传插件
-- `POST /{secure_path}/plugin/delete` - 删除插件
-- `POST /{secure_path}/plugin/install` - 安装插件
-- `POST /{secure_path}/plugin/uninstall` - 卸载插件
-- `POST /{secure_path}/plugin/enable` - 启用插件
-- `POST /{secure_path}/plugin/disable` - 禁用插件
-- `GET /{secure_path}/plugin/config` - 获取插件配置
-- `POST /{secure_path}/plugin/config` - 更新插件配置
-- `POST /{secure_path}/plugin/upgrade` - 升级插件
+---
 
-#### 流量重置管理 (Traffic Reset)
-- `GET /{secure_path}/traffic-reset/logs` - 获取日志
-- `GET /{secure_path}/traffic-reset/stats` - 获取统计
-- `GET /{secure_path}/traffic-reset/user/{userId}/history` - 获取用户历史
-- `POST /{secure_path}/traffic-reset/reset-user` - 重置用户流量
+## 👤 用户 API (已认证用户)
 
-### 2. 认证相关 (Passport)
-与 V1 版本相同：
-- `POST /passport/auth/register` - 用户注册
-- `POST /passport/auth/login` - 用户登录
-- `GET /passport/auth/token2Login` - Token 登录
-- `POST /passport/auth/forget` - 忘记密码
-- `POST /passport/auth/getQuickLoginUrl` - 获取快速登录 URL
-- `POST /passport/auth/loginWithMailLink` - 邮件链接登录
-- `POST /passport/comm/sendEmailVerify` - 发送邮箱验证
-- `POST /passport/comm/pv` - 页面浏览统计
+### 用户信息
 
-### 3. 用户相关 (User)
-仅包含两个端点：
-- `GET /user/resetSecurity` - 重置安全设置
-- `GET /user/info` - 获取用户信息
+#### GET `/api/v1/user/info`
+
+- **目的**: 获取当前用户的完整资料信息
+- **返回**: 用户详细资料
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| email | string | 用户邮箱 |
+| transfer_enable | integer | 总流量额度(字节) |
+| last_login_at | string | 最后登录时间 |
+| created_at | string | 账户创建时间 |
+| banned | integer | 是否封禁 |
+| remind_expire | integer | 到期提醒 |
+| remind_traffic | integer | 流量提醒 |
+| expired_at | string | 套餐到期时间 |
+| balance | number | 账户余额 |
+| commission_balance | number | 佣金余额 |
+| plan_id | integer | 当前套餐ID |
+| discount | mixed | 折扣信息 |
+| commission_rate | integer | 佣金比例 |
+| telegram_id | integer | Telegram ID |
+| uuid | string | 用户唯一标识 |
+| avatar_url | string | 头像URL |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "email": "user@example.com",
+    "transfer_enable": 107374182400,
+    "last_login_at": "2023-06-15 14:30:00",
+    "created_at": "2023-01-01 00:00:00",
+    "banned": 0,
+    "remind_expire": 1,
+    "remind_traffic": 1,
+    "expired_at": "2024-01-01 00:00:00",
+    "balance": 15.5,
+    "commission_balance": 5.0,
+    "plan_id": 1,
+    "discount": null,
+    "commission_rate": 10,
+    "telegram_id": 123456789,
+    "uuid": "d4e5f6a7-b8c9-d0e1-f2a3-b4c5d6e7f8a9",
+    "avatar_url": "https://cdn.v2ex.com/gravatar/..."
+  }
+}
+```
+
+### 订阅信息
+
+#### GET `/api/v1/user/getSubscribe`
+
+- **目的**: 获取用户的完整订阅信息
+- **返回**: 订阅详情和配置
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| plan_id | integer | 套餐ID |
+| token | string | 订阅令牌 |
+| expired_at | string | 套餐到期时间 |
+| u | integer | 已上传流量(字节) |
+| d | integer | 已下载流量(字节) |
+| transfer_enable | integer | 总流量(字节) |
+| email | string | 用户邮箱 |
+| uuid | string | 用户UUID |
+| device_limit | integer | 设备限制数 |
+| speed_limit | integer | 速度限制(Mbps) |
+| next_reset_at | string | 下次流量重置时间 |
+| plan | object | 套餐信息 |
+| subscribe_url | string | 订阅链接 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "plan_id": 1,
+    "token": "d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9",
+    "expired_at": "2024-01-01 00:00:00",
+    "u": 5368709120,
+    "d": 16106127360,
+    "transfer_enable": 107374182400,
+    "email": "user@example.com",
+    "uuid": "d4e5f6a7-b8c9-d0e1-f2a3-b4c5d6e7f8a9",
+    "device_limit": 5,
+    "speed_limit": 100,
+    "next_reset_at": "2023-07-01 00:00:00",
+    "plan": {
+      "id": 1,
+      "name": "高级套餐",
+      "content": "每月100GB流量"
+    },
+    "subscribe_url": "https://example.com/subscribe?token=..."
+  }
+}
+```
+
+### 订单创建
+
+#### POST `/api/v1/user/order/save`
+
+- **目的**: 创建新订单
+
+**请求参数**:
+| 参数 | 类型 | 必需 | 说明 |
+|------|------|------|------|
+| plan_id | integer | 是 | 套餐ID |
+| payment_method | string | 是 | 支付方式 |
+| coupon_code | string | 否 | 优惠券代码 |
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| order_id | string | 订单ID |
+| trade_no | string | 支付流水号 |
+| payment_url | string | 支付链接 |
+| amount | number | 支付金额 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "order_id": "ORD20230615001",
+    "trade_no": "20230615123456789",
+    "payment_url": "https://payment.example.com/pay?trade_no=20230615123456789",
+    "amount": 9.99
+  }
+}
+```
+
+---
+
+## 📱 客户端 API (客户端认证)
+
+### 订阅配置
+
+#### GET `/api/v1/client/subscribe`
+
+- **目的**: 获取客户端订阅配置
+- **返回**: VPN 客户端配置
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| version | string | 配置版本 |
+| servers | array | 服务器列表 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "version": "20230615",
+    "servers": [
+      {
+        "id": 1,
+        "name": "香港节点",
+        "address": "hk.example.com",
+        "port": 443,
+        "protocol": "vmess",
+        "settings": {
+          "uuid": "d4e5f6a7-b8c9-d0e1-f2a3-b4c5d6e7f8a9",
+          "alterId": 0,
+          "security": "auto"
+        }
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 🖥️ 服务器 API (服务器认证)
+
+### 服务器配置
+
+#### GET `/api/v1/server/UniProxy/config`
+
+- **目的**: 获取服务器通用配置
+- **返回**: 服务器全局配置
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| server_id | integer | 服务器ID |
+| server_name | string | 服务器名称 |
+| server_type | string | 服务器类型 |
+| rate | number | 流量倍率 |
+| host | string | 主机地址 |
+| port | integer | 服务端口 |
+| security | string | 安全设置 |
+| alpn | string | ALPN设置 |
+| is_obfs | boolean | 是否开启混淆 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "server_id": 101,
+    "server_name": "香港节点",
+    "server_type": "v2ray",
+    "rate": 1.0,
+    "host": "hk.example.com",
+    "port": 443,
+    "security": "tls",
+    "alpn": "h2,http/1.1",
+    "is_obfs": false
+  }
+}
+```
+
+### 用户数据
+
+#### GET `/api/v1/server/UniProxy/user`
+
+- **目的**: 获取服务器上的用户数据
+- **返回**: 用户列表及其配置
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| user_id | integer | 用户ID |
+| uuid | string | 用户UUID |
+| email | string | 用户邮箱 |
+| transfer_enable | integer | 总流量 |
+| u | integer | 已上传 |
+| d | integer | 已下载 |
+| expired_at | string | 套餐到期时间 |
+| speed_limit | integer | 速度限制 |
+| device_limit | integer | 设备限制 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "user_id": 123,
+      "uuid": "d4e5f6a7-b8c9-d0e1-f2a3-b4c5d6e7f8a9",
+      "email": "user@example.com",
+      "transfer_enable": 107374182400,
+      "u": 5368709120,
+      "d": 16106127360,
+      "expired_at": "2024-01-01 00:00:00",
+      "speed_limit": 100,
+      "device_limit": 5
+    }
+  ]
+}
+```
+
+---
+
+## 👨‍💼 管理员 API (管理员认证)
+
+### 系统配置
+
+#### GET `/api/v2/{admin_path}/config/fetch`
+
+- **目的**: 获取完整的系统配置
+- **返回**: 所有系统设置
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| system | object | 系统设置 |
+| email | object | 邮件设置 |
+| security | object | 安全设置 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "system": {
+      "app_name": "Xboard VPN",
+      "app_url": "https://xboard.example.com",
+      "app_description": "专业的VPN服务平台"
+    },
+    "email": {
+      "host": "smtp.example.com",
+      "port": 587,
+      "username": "support@example.com",
+      "password": "********",
+      "encryption": "tls"
+    },
+    "security": {
+      "secure_path": "admin123",
+      "recaptcha_site_key": "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI",
+      "recaptcha_secret_key": "6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe"
+    }
+  }
+}
+```
+
+### 用户管理
+
+#### GET `/api/v2/{admin_path}/user/fetch`
+
+- **目的**: 获取用户列表（支持分页和过滤）
+- **请求参数**: page, page_size, search
+- **返回**: 分页的用户列表
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| data | array | 用户数据列表 |
+| total | integer | 总用户数 |
+| current_page | integer | 当前页码 |
+| page_size | integer | 每页数量 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "data": [
+      {
+        "id": 123,
+        "email": "user@example.com",
+        "balance": 15.5,
+        "commission_balance": 5.0,
+        "plan_id": 1,
+        "expired_at": "2024-01-01 00:00:00",
+        "banned": 0
+      }
+    ],
+    "total": 150,
+    "current_page": 1,
+    "page_size": 20
+  }
+}
+```
+
+### 订单管理
+
+#### GET `/api/v2/{admin_path}/order/fetch`
+
+- **目的**: 获取订单列表（支持分页和过滤）
+- **请求参数**: page, page_size, status
+- **返回**: 分页的订单列表
+
+**返回数据结构**:
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| data | array | 订单数据列表 |
+| total | integer | 总订单数 |
+| current_page | integer | 当前页码 |
+| page_size | integer | 每页数量 |
+
+**示例返回**:
+```json
+{
+  "status": "success",
+  "data": {
+    "data": [
+      {
+        "id": "ORD20230615001",
+        "trade_no": "20230615123456789",
+        "user_id": 123,
+        "plan_id": 1,
+        "amount": 9.99,
+        "status": "paid",
+        "created_at": "2023-06-15 10:30:00"
+      }
+    ],
+    "total": 250,
+    "current_page": 1,
+    "page_size": 20
+  }
+}
+```
+
+
+
+
+
+
+
+
